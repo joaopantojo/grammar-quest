@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Grammar Quest">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Grammar Quest</title>
+<meta name="claude:search" content="Gamified English study app for phones with grammar and vocabulary quizzes from level A0 to C1, with an adaptive placement test on first use. One fill-in-the-gap question at a time with three options, stars per module, XP, streaks and a review of mistakes. Includes an endless record mode with lives or infinite play and a final history with study tips. Similar to quiz and language-learning apps.">
+
+<style>
+:root{
+  --bg:#f6f7fb;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;
+  --brand:#4f46e5;--brand-2:#eef2ff;--vocab:#0d9488;--vocab-2:#ccfbf1;--rec:#ea580c;--rec-2:#ffedd5;
+  --ok:#16a34a;--ok-bg:#dcfce7;--bad:#dc2626;--bad-bg:#fee2e2;--gold:#f59e0b;--r:16px;
+  --tabh:64px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+body.tabs-on .app{padding-bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom))}
+.screen{display:none;flex:1;flex-direction:column;gap:14px}
+.screen.on{display:flex}
+@media (hover:none){.hint,.opt kbd{display:none}}
+
+/* header */
+.stats{display:flex;gap:8px;align-items:center}
+.stats .sp{flex:1}
+.pill{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:20px}
+.h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin-top:-10px}
+
+/* hero */
+.hero{background:var(--brand);color:#fff;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:4px;text-align:left;box-shadow:0 8px 24px -8px rgba(79,70,229,.55)}
+.hero.v{background:var(--vocab);box-shadow:0 8px 24px -8px rgba(13,148,136,.55)}
+.hero:active,.hub:active,.mod:active{transform:scale(.98)}
+.hero small{opacity:.85;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.hero b{font-size:20px;line-height:1.25}
+.hero .go{margin-top:8px;align-self:flex-start;background:#fff;color:var(--brand);font-weight:700;border-radius:999px;padding:7px 16px;font-size:15px}
+.hero.v .go{color:var(--vocab)}
+
+/* hub cards */
+.hubs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hub{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.hub .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.hub b{font-size:16px}
+.hub small{color:var(--mute);font-size:13px;font-weight:600}
+.hub .bar{margin-top:auto}
+.hub.g .ic{background:var(--brand-2)} .hub.v .ic{background:var(--vocab-2)}
+.hub.rec{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:12px;background:linear-gradient(135deg,#fff7ed,#ffedd5);border-color:#fed7aa}
+.hub.rec .ic{background:#fff}
+.hub.rec .tx{flex:1;display:flex;flex-direction:column}
+.hub.rec .best{font-weight:800;color:var(--rec);font-size:15px;text-align:right}
+.hub.v .bar>i{background:var(--vocab)} .hub.g .bar>i{background:var(--brand)}
+
+/* revisão espaçada */
+.review{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid #fecaca;border-radius:18px;padding:14px;text-align:left;box-shadow:0 0 0 3px #fef2f2}
+.review .ic{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bad-bg)}
+.review .tx{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.review .tx b{font-size:16px}
+.review .tx small{color:var(--mute);font-size:13px;font-weight:600}
+.review .cnt{flex:none;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--bad);color:#fff;font-weight:800;display:grid;place-items:center}
+.review.done{border-color:var(--line);box-shadow:none}
+.review.done .ic{background:var(--ok-bg)}
+.review.done .cnt{background:var(--ok-bg);color:var(--ok)}
+.boxes{display:flex;gap:4px;margin-top:3px}
+.boxes span{flex:1;font-size:11px;font-weight:700;color:var(--mute);background:#f3f4f6;border-radius:6px;padding:2px 0;text-align:center;white-space:nowrap}
+.boxes span b{font-size:11px;color:var(--ink)}
+.boxes span.m{background:var(--ok-bg);color:var(--ok)}
+.rnote{font-size:14px;color:var(--mute);line-height:1.5}
+.rnote b{color:var(--ink)}
+
+/* level tabs */
+.tabs{display:flex;gap:6px;background:#eceef4;padding:4px;border-radius:12px}
+.tabs{gap:2px}
+.tabs button{flex:1;padding:9px 0;border-radius:9px;font-weight:700;font-size:13px;color:var(--mute);min-width:0}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lvlbar{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.lvlbar .bar{flex:1}
+.list{display:flex;flex-direction:column;gap:8px}
+.mod{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;width:100%}
+.mod .n{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--brand-2);color:var(--brand)}
+.seg-v .mod .n{background:var(--vocab-2);color:var(--vocab)}
+.mod.done .n{background:var(--ok-bg)!important;color:var(--ok)!important}
+.mod.next{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-2)}
+.seg-v .mod.next{border-color:var(--vocab);box-shadow:0 0 0 2px var(--vocab-2)}
+.mod.soon{opacity:.5}
+.mod .t{flex:1;font-size:15px;font-weight:600;line-height:1.3}
+.mod .s{font-size:13px;letter-spacing:1px;color:var(--gold);white-space:nowrap}
+.mod .s i,.bigstars i{color:#d1d5db;font-style:normal}
+.mod .soon-tag{font-size:11px;color:var(--mute);font-weight:600}
+
+.bar{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .35s ease}
+
+/* bottom tab bar (padrão iOS) */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .in{max-width:480px;margin:0 auto;display:flex;height:var(--tabh)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute)}
+.tabbar button span{font-size:22px;filter:grayscale(1);opacity:.6}
+.tabbar button.on{color:var(--ink)}
+.tabbar button.on span{filter:none;opacity:1}
+
+/* quiz */
+.qtop{display:flex;align-items:center;gap:12px;min-height:36px}
+.x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:22px;color:var(--mute)}
+.qtop .bar{flex:1}
+.hud{flex:1;display:flex;justify-content:center;gap:14px;font-weight:800}
+.hud .sc{color:var(--rec)}
+.hud .lv{letter-spacing:2px}
+.stop{font-size:13px;font-weight:700;color:var(--rec);border:1.5px solid #fed7aa;border-radius:999px;padding:5px 12px}
+.combo{font-weight:800;color:var(--gold);min-width:44px;text-align:right;font-size:14px}
+.qmod{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.qmod .lv{flex:none;background:var(--brand);color:#fff;font-weight:800;font-size:13px;border-radius:8px;padding:4px 8px;line-height:1.2;text-align:center}
+.qmod.v .lv{background:var(--vocab)}
+.qmod .lv small{display:block;font-size:9px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:.04em}
+.qmod .mt{display:flex;flex-direction:column;min-width:0}
+.qmod .mt small{font-size:11px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.qmod .mt b{font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qwrap{flex:1;display:flex;align-items:center}
+.qtext{font-size:25px;font-weight:700;line-height:1.35;letter-spacing:-.01em;padding:8px 0}
+.gap{display:inline-block;min-width:64px;border-bottom:3px solid var(--brand);color:var(--brand);text-align:center;padding:0 4px}
+.gap.ok{color:var(--ok);border-color:var(--ok)}
+.gap.bad{color:var(--bad);border-color:var(--bad)}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;padding:14px 16px;font-size:18px;font-weight:600;text-align:left;transition:border-color .15s,background .15s}
+.opt:active{transform:translateY(2px);border-bottom-width:2px}
+.opt kbd{font:600 12px system-ui;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:#14532d}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad);color:#7f1d1d}
+.opt.dim{opacity:.45}
+.opts.locked .opt{pointer-events:none}
+#quiz{transition:padding .22s ease}
+body.fbon #quiz{padding-bottom:var(--fbh,190px)}
+
+.fb{position:fixed;left:0;right:0;bottom:0;transform:translateY(110%);transition:transform .22s ease;z-index:5}
+.fb.on{transform:none}
+.fb .in{max-width:480px;margin:0 auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;display:flex;flex-direction:column;gap:10px;background:var(--bad-bg)}
+.fb h3{font-size:18px;color:var(--bad)}
+.fb p{font-size:15px}
+.fb .ans{font-weight:700}
+.btn{display:block;width:100%;padding:15px;border-radius:14px;font-weight:800;font-size:17px;color:#fff;background:var(--brand);border-bottom:4px solid rgba(0,0,0,.2)}
+.btn:active{transform:translateY(2px);border-bottom-width:2px}
+.btn:disabled{opacity:.4}
+.fb .btn{background:var(--bad)}
+.btn.rec{background:var(--rec)}
+.btn.ghost{background:transparent;color:var(--brand);border:2px solid var(--line)}
+.hint{font-size:12px;color:var(--mute);text-align:center}
+.xpfloat{position:fixed;left:50%;top:40%;transform:translateX(-50%);font-weight:900;font-size:28px;color:var(--ok);pointer-events:none;animation:up .7s ease forwards;z-index:9}
+@keyframes up{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-40px)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .25s}
+
+/* result */
+.res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.bigstars{font-size:52px;letter-spacing:6px;color:var(--gold)}
+.res h2{font-size:26px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat small{color:var(--mute);font-size:12px;font-weight:600}
+.actions{display:flex;flex-direction:column;gap:10px;width:100%}
+
+/* record setup */
+.lbl{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--rec);background:var(--rec-2);color:#9a3412}
+.chip:disabled{opacity:.4}
+.chip small{font-weight:600;font-size:11px;color:var(--mute)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.mode b{font-size:16px} .mode small{color:var(--mute);font-size:13px;line-height:1.35}
+.mode.on{border-color:var(--rec);background:var(--rec-2)}
+.pool{font-size:13px;color:var(--mute);text-align:center}
+.spacer{flex:1}
+
+/* record end */
+.recscore{text-align:center;padding:8px 0}
+.recscore .big{font-size:64px;font-weight:900;color:var(--rec);line-height:1}
+.recscore .tag{display:inline-block;margin-top:8px;background:var(--gold);color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px}
+.recscore p{color:var(--mute);font-size:14px;margin-top:6px}
+.sec{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.sec h3{font-size:17px}
+.sec small{color:var(--mute);font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.item.bad{border-left:4px solid var(--bad)}
+.item.ok{border-left:4px solid var(--ok);padding:10px 14px}
+.item .s{font-size:16px;font-weight:600;line-height:1.35}
+.item .s u{text-decoration:none;color:var(--ok);font-weight:800}
+.item .yours{font-size:13px;color:var(--bad)} .item .yours s{font-weight:700}
+.item .tip{font-size:14px;background:#fffbeb;border-radius:10px;padding:8px 10px}
+.item .meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);font-weight:600}
+.item .study{color:var(--brand);font-weight:800;font-size:13px;padding:4px 0;white-space:nowrap}
+details.oks summary{list-style:none;cursor:pointer}
+details.oks summary::-webkit-details-marker{display:none}
+details.oks[open] .chev{transform:rotate(90deg)}
+.chev{display:inline-block;transition:transform .15s}
+.stack{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:10px}
+.sticky{position:sticky;bottom:calc(0px + env(safe-area-inset-bottom));padding-top:8px;background:linear-gradient(transparent,var(--bg) 30%)}
+/* nivelamento */
+.place{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+.place .em{font-size:56px;line-height:1}
+.place h2{font-size:28px;letter-spacing:-.02em}
+.place p{color:var(--mute);font-size:15px}
+.steps{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.steps span{flex:1;max-width:46px;padding:8px 0;border-radius:10px;background:#eceef4;color:var(--mute);font-weight:800;font-size:13px}
+.steps span.ok{background:var(--ok-bg);color:var(--ok)}
+.steps span.here{background:var(--brand);color:#fff;box-shadow:0 4px 12px -4px rgba(79,70,229,.6)}
+.lvbig{font-size:64px;font-weight:900;color:var(--brand);line-height:1}
+.lvbig small{display:block;font-size:16px;font-weight:700;color:var(--ink);margin-top:6px}
+.qmod.p .lv{background:#7c3aed}
+.link{color:var(--brand);font-weight:700;font-size:14px;padding:6px;align-self:center}
+.proto{font-size:11px;text-align:center;color:var(--mute);margin-top:auto;padding-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HUB -->
+<section class="screen on" id="home">
+  <div class="stats">
+    <span class="brand">Grammar Quest</span><span class="sp"></span>
+    <span class="pill" title="Dias seguidos">🔥 <span id="streak">0</span></span>
+    <span class="pill" title="XP total">⚡ <span id="xp">0</span></span>
+  </div>
+  <button class="hero" id="cta"><small id="ctaLbl"></small><b id="ctaTitle"></b><span class="go">Começar ▸</span></button>
+  <button class="review" id="reviewBtn" hidden><span class="ic" id="rvIc">🔁</span><span class="tx"><b id="rvTitle"></b><small id="rvSub"></small><span class="boxes" id="rvBoxes"></span></span><span class="cnt" id="reviewN">0</span></button>
+  <div class="hubs">
+    <button class="hub g" data-go="g"><span class="ic">📘</span><b>Gramática</b><small id="hubG"></small><div class="bar"><i id="hubGb"></i></div></button>
+    <button class="hub v" data-go="v"><span class="ic">🗂️</span><b>Vocabulário</b><small id="hubV"></small><div class="bar"><i id="hubVb"></i></div></button>
+    <button class="hub rec" data-go="rec"><span class="ic">🏆</span><span class="tx"><b>Modo Recorde</b><small>Perguntas sorteadas, sem fim</small></span><span class="best" id="hubR"></span></button>
+  </div>
+  <button class="link" id="placeLink">🎯 Descobrir meu nível</button>
+  <p class="proto">Protótipo · módulos inspirados em test-english.com · perguntas originais</p>
+</section>
+
+<!-- NIVELAMENTO: abertura -->
+<section class="screen" id="place">
+  <div class="place">
+    <div class="em">🎯</div>
+    <h2>Qual é o seu nível?</h2>
+    <p>Um teste rápido que se adapta a você. Leva uns 3 minutos e indica por onde começar.</p>
+    <div class="steps" id="plSteps"></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="plGo">Fazer o teste ▸</button>
+    <button class="btn ghost" id="plSkip">Sou iniciante · começar do A0</button>
+  </div>
+</section>
+
+<!-- NIVELAMENTO: resultado -->
+<section class="screen" id="placeEnd">
+  <div class="place">
+    <p>Seu nível recomendado</p>
+    <div class="lvbig" id="peLv"></div>
+    <div class="steps" id="peSteps"></div>
+    <p id="peTxt"></p>
+  </div>
+  <div class="actions">
+    <button class="btn" id="peGo"></button>
+    <button class="btn ghost" id="peHome">Ir para o início</button>
+  </div>
+</section>
+
+<!-- SEGMENTO (gramática / vocabulário) -->
+<section class="screen" id="seg">
+  <div class="h1" id="segTitle"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="lvlbar"><span id="lvlDone"></span><div class="bar"><i id="lvlBar"></i></div></div>
+  <div class="list" id="list"></div>
+</section>
+
+<!-- RECORDE: configuração -->
+<section class="screen" id="rec">
+  <div class="h1">🏆 Modo Recorde</div>
+  <p class="sub">Perguntas sorteadas dos níveis que você escolher.</p>
+  <div class="lbl">Modo</div>
+  <div class="modes" id="recModes">
+    <button class="mode" data-m="lives"><b>❤️ 3 vidas</b><small>Termina no 3º erro. Bata seu recorde.</small><small id="bestLives"></small></button>
+    <button class="mode" data-m="inf"><b>♾️ Infinito</b><small>Sem fim. Pare quando quiser.</small><small id="bestInf"></small></button>
+  </div>
+  <div class="lbl">Conteúdo</div>
+  <div class="chips" id="recSegs"></div>
+  <div class="lbl">Níveis</div>
+  <div class="chips" id="recLvls"></div>
+  <div class="spacer"></div>
+  <p class="pool" id="recPool"></p>
+  <button class="btn rec" id="recGo">Jogar ▸</button>
+</section>
+
+<!-- QUIZ -->
+<section class="screen" id="quiz">
+  <div class="qtop">
+    <button class="x" id="quit" aria-label="Sair">×</button>
+    <div class="bar" id="qbarWrap"><i id="qbar"></i></div>
+    <div class="hud" id="hud" hidden></div>
+    <span class="combo" id="combo"></span>
+  </div>
+  <div class="qmod" id="qmod"></div>
+  <div class="qwrap"><div class="qtext" id="qtext"></div></div>
+  <div class="opts" id="opts"></div>
+  <p class="hint">1 · 2 · 3 para responder · Enter para continuar · Esc para sair</p>
+</section>
+
+<!-- RESULTADO de módulo -->
+<section class="screen" id="result">
+  <div class="res">
+    <div class="bigstars" id="rStars"></div>
+    <h2 id="rTitle"></h2>
+    <div class="grid3">
+      <div class="stat"><b id="rAcc"></b><small>acertos</small></div>
+      <div class="stat"><b id="rXp"></b><small>XP</small></div>
+      <div class="stat"><b id="rCombo"></b><small>maior combo</small></div>
+    </div>
+    <p class="rnote" id="rNote" hidden></p>
+    <div class="actions">
+      <button class="btn" id="rNext"></button>
+      <button class="btn ghost" id="rRetry"></button>
+    </div>
+  </div>
+</section>
+
+<!-- RECORDE: histórico final -->
+<section class="screen" id="recEnd">
+  <div class="recscore">
+    <div class="big" id="reScore">0</div>
+    <div id="reTag"></div>
+    <p id="reSub"></p>
+  </div>
+  <div class="grid3">
+    <div class="stat"><b id="reOk"></b><small>acertos</small></div>
+    <div class="stat"><b id="reBad"></b><small>erros</small></div>
+    <div class="stat"><b id="reCombo"></b><small>maior sequência</small></div>
+  </div>
+  <div class="sec"><h3>📚 Para estudar</h3><small id="reBadN"></small></div>
+  <div class="stack" id="reWrong" style="margin-top:0"></div>
+  <details class="oks"><summary class="sec"><h3><span class="chev">▸</span> ✅ Você acertou</h3><small id="reOkN"></small></summary><div class="stack" id="reRight"></div></details>
+  <div class="actions sticky">
+    <button class="btn rec" id="reAgain">Jogar de novo ▸</button>
+    <button class="btn ghost" id="reHome">Início</button>
+  </div>
+</section>
+</div>
+
+<nav class="tabbar" id="tabbar"><div class="in">
+  <button data-go="home"><span>🏠</span>Início</button>
+  <button data-go="g"><span>📘</span>Gramática</button>
+  <button data-go="v"><span>🗂️</span>Vocabulário</button>
+  <button data-go="rec"><span>🏆</span>Recorde</button>
+</div></nav>
+
+<div class="fb" id="fb"><div class="in">
+  <h3 id="fbTitle"></h3>
+  <p id="fbText"></p>
+  <button class="btn" id="fbBtn">Continuar</button>
+</div></div>
+
+<script src="data/g-a1.js"></script>
+<script src="data/v-a1.js"></script>
+<script src="data/g-a2.js"></script>
+<script src="data/g-a2b.js"></script>
+<script src="data/v-a2.js"></script>
+<script src="data/g-b1.js"></script>
+<script src="data/g-b1b.js"></script>
+<script src="data/v-b1.js"></script>
+<script src="data/g-b1p.js"></script>
+<script src="data/g-b1pb.js"></script>
+<script src="data/g-b2.js"></script>
+<script src="data/g-b2b.js"></script>
+<script src="data/g-c1.js"></script>
+<script src="data/v-b1p.js"></script>
+<script src="data/v-b2.js"></script>
+<script src="data/v-c1.js"></script>
+<script>
+/* =========================================================
+   CONTEÚDO
+   Pergunta: "frase com ___|correta|errada|errada»dica opcional"
+   Módulo sem "q" = "em breve" no protótipo.
+   ========================================================= */
+const LVNAME={A0:"Iniciante",A1:"Elementar",A2:"Pré-intermediário",B1:"Intermediário","B1+":"Interm. superior",B2:"Pré-avançado",C1:"Avançado"};
+const soon=list=>list.map(t=>({t}));
+
+const GRAMMAR={
+A0:[
+ {t:"Verb to be: I am, you are", tip:"I → am · you → are.", q:[
+  "I ___ a student.|am|are|is","You ___ my friend.|are|am|is","___ you from Brazil?|Are|Am|Is","I ___ not tired.|am|are|is","You ___ late today.|are|am|is",
+  "I ___ from Portugal.|am|are|is","___ I late?|Am|Are|Is","You ___ a good student.|are|am|is","I ___ happy today.|'m|'re|'s","You ___ not in my class.|are|am|is"]},
+ {t:"Verb to be: He is, she is, it is", tip:"he / she / it → is.", q:[
+  "She ___ a doctor.|is|are|am","It ___ cold today.|is|am|are","My brother ___ twelve years old.|is|are|am","He ___ at home now.|is|are|am","The book ___ on the table.|is|are|am",
+  "___ he your teacher?|Is|Are|Am","My mother ___ a nurse.|is|are|am","It ___ a big city.|is|are|am","She ___ not at school today.|is|are|am","Where ___ your dad?|is|are|am"]},
+ {t:"Verb to be: Plural and negative forms", tip:"we / you / they → are. Negativa: I'm not · isn't · aren't.", q:[
+  "We ___ in the same class.|are|is|am","They ___ not here.|are|is|am","She ___ hungry. She just ate.|isn't|aren't|not","My parents ___ at work.|are|is|am","I ___ busy now.|'m not|isn't|aren't",
+  "You and Tom ___ late.|are|is|am","The children ___ in the garden.|are|is|am","It ___ expensive. It's cheap.|isn't|aren't|not","We ___ from Italy. We're from Spain.|aren't|isn't|not","My friends ___ very nice.|are|is|am"]},
+ {t:"Verb to be: Questions and question words", tip:"Na pergunta, o verbo vem antes do sujeito. What = o quê · Where = onde · Who = quem · When = quando · How = como.", q:[
+  "___ is your name?|What|Where|Who","___ are you from? — From Spain.|Where|What|How","___ old are you? — I'm 20.|How|What|Who","___ she your sister?|Is|Are|Am","___ is that man? — My dad.|Who|What|Where",
+  "___ is your birthday? — In May.|When|Where|Who","___ are your parents? — They're fine.|How|What|Who","___ they your friends?|Are|Is|Am","Where ___ the bathroom?|is|are|am","___ is your phone number?|What|Who|How"]},
+ {t:"A/an: Singular and plural nouns", tip:"a + som de consoante · an + som de vogal. Plural: normalmente + s (há irregulares: child → children, foot → feet).", q:[
+  "I have ___ apple.|an|a|two","She is ___ teacher.|a|an|two","Take ___ umbrella. It's raining.|an|a|two","Two ___, please.|coffees|coffee|a coffee","I have three ___.|children|childs|child",
+  "She has ___ orange.|an|a|two","I can see two ___.|buses|bus|buss","He's ___ actor.|an|a|two","Three ___, please.|tickets|ticket|a ticket","My ___ hurt. (os dois pés)|feet|foots|foot"]},
+ {t:"Present simple: I, you, we, they", tip:"Afirmativa: verbo na forma base. Negativa: don't + verbo.", q:[
+  "I ___ coffee every morning.|drink|drinks|drinking","They ___ English at school.|study|studies|studying","We ___ live in London.|don't|doesn't|not","You ___ very hard.|work|works|working","I ___ like fish.|don't|not|doesn't",
+  "We ___ in a small flat.|live|lives|living","They ___ eat meat.|don't|doesn't|not","I ___ to music every day.|listen|listens|listening","You ___ have a car.|don't|doesn't|not","My friends and I ___ football on Saturdays.|play|plays|playing"]},
+],
+A1:[
+ {t:"Present simple of 'to be': am/is/are", tip:"I am · he/she/it is · we/you/they are.", q:[
+  "Where ___ my keys?|are|is|am","___ it Monday today?|Is|Are|Am","My sister and I ___ twins.|are|is|am","How ___ you? — I'm fine.|are|is|am","This ___ my phone.|is|are|am",
+  "Your shoes ___ under the bed.|are|is|am","___ you hungry?|Are|Is|Am","I ___ not ready yet.|am|is|are","The weather ___ nice today.|is|are|am","Who ___ those people?|are|is|am"]},
+ {t:"This, that, these, those", tip:"this/that = singular · these/those = plural. this/these = perto · that/those = longe.", q:[
+  "___ shoes I'm wearing are new.|These|This|Those","Look at ___ bird over there!|that|this|these","Mum, ___ is my friend Ana. (ao seu lado)|this|that|these","Who are ___ people over there?|those|that|these","Is ___ your bag? (na sua mão)|this|these|those",
+  "___ are my keys. (na minha mão)|These|Those|This","What's ___ noise outside?|that|these|those","I like ___ shirt I'm wearing.|this|these|those","___ mountains over there are beautiful.|Those|These|That","Is ___ seat free? (bem aqui)|this|these|those"]},
+ {t:"Possessive adjectives and subject pronouns", tip:"I→my · you→your · he→his · she→her · it→its · we→our · they→their.", q:[
+  "She loves ___ dog.|her|his|she","We live with ___ parents.|our|we|their","He forgot ___ keys.|his|her|he","The cat is eating ___ food.|its|it's|it","___ are my cousins.|They|Their|Them",
+  "I can't find ___ phone.|my|me|I","They sold ___ house.|their|there|they","Is this ___ pen?|your|you|you're","___ name is Anna. She's from Poland.|Her|She|His","We love ___ new teacher.|our|us|we"]},
+ {t:"A/an, plurals: Singular and plural forms", tip:"Plurais irregulares comuns: man→men · woman→women · child→children · person→people · tooth→teeth. -s, -x, -ch → -es.", q:[
+  "She's ___ engineer.|an|a|two","There are two ___ in the car.|men|mans|man","I need ___ new phone.|a|an|two","Five ___ came to the party.|people|persons|peoples","I bought three ___.|boxes|boxs|box",
+  "He eats ___ egg every day.|an|a|two","My ___ are white. (dentes)|teeth|tooths|tooth","There are three ___ on the wall.|photos|photoes|photo","It's ___ university in London.|a|an|two","Two ___ live in that house.|women|womans|woman"]},
+ {t:"Adjectives: Old, interesting, expensive…", tip:"O adjetivo vem antes do substantivo e nunca vai para o plural.", q:[
+  "It's ___.|an expensive car|a car expensive|an car expensive","They are ___ books.|interesting|interestings|an interesting","She has ___.|blue eyes|eyes blue|blues eyes","This is ___ question.|an easy|a easy|easy","We live in ___.|a big house|a house big|big a house",
+  "It's ___ day.|a beautiful|a day beautiful|beautiful a","These shoes are ___.|cheap|cheaps|a cheap","He's ___ man.|a tall|an tall|tall a","They have ___ cars.|fast|fasts|a fast","Is it ___ film?|an old|a old|old"]},
+ {t:"Present simple: I do, I don't, Do I?", tip:"he/she/it: verbo + s. Negativa: don't/doesn't + verbo base. Pergunta: Do/Does + sujeito + verbo.", q:[
+  "She ___ in Paris.|lives|live|living","He ___ like coffee.|doesn't|don't|isn't","___ you speak French?|Do|Does|Are","___ your brother play football?|Does|Do|Is","My dad ___ TV every night.|watches|watch|watchs",
+  "___ she work on Saturdays?|Does|Do|Is","My sister ___ English very well.|speaks|speak|speaking","We ___ understand the question.|don't|doesn't|aren't","Where ___ they live?|do|does|are","It ___ a lot in winter.|rains|rain|raining"]},
+ ...soon(["Questions: Word order and question words","Adverbs of frequency with present simple","Object pronouns vs subject pronouns","Whose, possessive 's","At, in, on: Prepositions of time","At, in, on: Prepositions of place","Can, can't: Ability, possibility, permission","Present continuous","Present simple or present continuous?","The imperative","Was/were: Past simple of 'be'","Past simple: Regular/irregular verbs","Past simple: Negatives and questions","Verbs + to + infinitive / -ing","Would you like…? I'd like…","Have got","A, some, any: Countable and uncountable","There is, there are / there was, there were","There or It","Next to, under, between, behind…","Much, many, a lot of, a little, a few","Comparative adjectives","Superlative adjectives","'Will' and 'shall': Future","Be going to: Plans and predictions","Adverbs of manner or adjectives?","A/an, the, no article","Conjunctions: and, but, or, so, because","Basic word order in English","The difference between 'this' and 'it'"])
+],
+A2:soon(["Question forms","Subject questions, questions with preposition","Present simple vs present continuous","Past simple: Form and use","Past continuous and past simple","Purpose with 'to' and 'for'","However, although, because, so…","'Will' vs 'be going to'","Present continuous for future arrangements","Defining relative clauses","Present perfect: Form and use","Present perfect or past simple?","Something, anything, nothing…","Comparatives and superlatives","Too, too much, too many, enough","Quantifiers: much, many, little, few…","Most, most of, the most","Infinitives and gerunds","The verb 'go'","Have to, don't have to, must, mustn't","Should, shouldn't","First conditional and time clauses","Pronouns and possessives","Second conditional","Present and past simple passive","Used to, didn't use to","Might, might not","Prepositions of movement","So, neither: So am I, neither do I","Review of A2 verb tenses","Past perfect","Reported speech","Verbs with two objects","Uses of 'get'","Do vs Make","Stative vs dynamic verbs","Phrasal verbs","No longer, any longer, anymore","On time / in time, at the end / in the end","May and might","Auxiliary verbs: do, be, have"]),
+B1:soon(["Present simple or present continuous","Future forms","Past simple or present perfect?","Present perfect simple vs continuous","During, for, while","Comparatives and superlatives","A(n), the, no article","Another, other, others, the other","Can, could, be able to","Have to, must, should","Reflexive pronouns","-ed / -ing adjectives","Past simple, continuous, perfect","Review of B1 verb tenses","Usually, used to, be used to, get used to","Passive verb forms","Active and passive voice","Modals of deduction","First conditional, time clauses","Second conditional","First and second conditionals","Third conditional","Reported speech","Gerund or infinitive","Quantifiers: a lot, little, few, no…","All, both","Both, either, neither","Any, no, none","So, such, so much, so many","Defining and non-defining relative clauses","Question tags","Clauses of contrast, purpose, reason","Verb + preposition","Adjective + preposition","Had better… It's time…","For, since, from","Compound adjectives with numbers","Phrasal verbs 1","Phrasal verbs 2","Phrasal verbs 3","Would rather & would sooner"]),
+};
+
+const VOCAB={
+A0:[
+ {t:"Countries and nationalities", tip:"País ≠ nacionalidade: Brazil → Brazilian · Spain → Spanish · France → French.", q:[
+  "She's from Brazil. She's ___.|Brazilian|Brazil|Brazilish»Brazil (país) → Brazilian (nacionalidade).",
+  "He's Spanish. He's from ___.|Spain|Spanish|Spanland»Spanish (nacionalidade) → Spain (país).",
+  "Paris is in ___.|France|French|Francia»France = França · French = francês.",
+  "I'm from Japan. I'm ___.|Japanese|Japan|Japanish»Japan → Japanese.",
+  "They're from Germany. They're ___.|German|Germanish|Germany»Germany → German.",
+  "Rome is in ___.|Italy|Italian|Itali»Italy → Italian.",
+  "He's from the USA. He's ___.|American|USA|Americish»the USA → American.",
+  "I'm from England. I'm ___.|English|England|Englander»England → English.",
+  "Mexico City is in ___.|Mexico|Mexican|Mexic»Mexico → Mexican.",
+  "Sushi is ___ food.|Japanese|Japan|Japon»Antes de substantivo use a nacionalidade: Japanese food."]},
+ {t:"Numbers and the alphabet", tip:"-teen (13–19) tem acento no final · -ty (20, 30…) tem acento no início.", q:[
+  "3 + 4 = ___|seven|six|eight»seven = 7.",
+  "12 = ___|twelve|twenty|eleven»twelve = 12 · twenty = 20.",
+  "40 = ___|forty|fourteen|fourty»forty (sem u) = 40 · fourteen = 14.",
+  "15 = ___|fifteen|fifty|fiveteen»fifteen = 15 · fifty = 50.",
+  "100 = one ___|hundred|thousand|million»hundred = 100 · thousand = 1.000.",
+  "1st = ___|first|one|oneth»Ordinais: first, second, third, fourth…",
+  "90 = ___|ninety|nineteen|ninty»ninety = 90 · nineteen = 19.",
+  "21 = ___|twenty-one|twelve-one|one-twenty»twenty-one = 21 (com hífen).",
+  "The letter E sounds like ___.|tree|day|my»E soa /iː/, como em tree.",
+  "The letter I sounds like ___.|my|tree|day»I soa /aɪ/, como em my."]},
+ {t:"Jobs and workplaces", tip:"Use a/an antes da profissão: She's a nurse. He's an engineer.", q:[
+  "A ___ works in a hospital.|nurse|waiter|farmer»nurse = enfermeiro(a).",
+  "A teacher works in a ___.|school|shop|bank»school = escola.",
+  "A ___ cooks food in a restaurant.|chef|pilot|driver»chef = cozinheiro(a).",
+  "A pilot flies a ___.|plane|bus|train»plane = avião.",
+  "A ___ works on a farm.|farmer|lawyer|dentist»farmer = fazendeiro(a).",
+  "A waiter works in a ___.|restaurant|office|factory»waiter = garçom.",
+  "A ___ looks after your teeth.|dentist|doctor|vet»dentist = dentista.",
+  "A shop ___ sells things to customers.|assistant|driver|student»shop assistant = vendedor(a).",
+  "A ___ helps sick animals.|vet|nurse|chef»vet = veterinário(a).",
+  "Many people work in an ___.|office|farm|plane»office = escritório."]},
+ {t:"Adjectives for people", tip:"young/old para pessoas · new/old para coisas.", q:[
+  "He's not short. He's ___.|tall|old|fat»tall = alto (pessoa).",
+  "She's not old. She's ___.|young|new|tall»young = jovem (pessoas) · new = novo (coisas).",
+  "My dad makes everybody laugh. He's ___.|funny|boring|sad»funny = engraçado.",
+  "Thank you! You're very ___.|kind|tired|poor»kind = gentil.",
+  "She has a lot of money. She's ___.|rich|poor|thin»rich = rico · poor = pobre.",
+  "I'm ___. I want to sleep.|tired|hungry|angry»tired = cansado.",
+  "He isn't fat. He's ___.|thin|tall|short»thin = magro.",
+  "Our teacher is ___. Everybody likes her.|nice|bad|lazy»nice = legal, simpático.",
+  "I'm ___. I want a sandwich.|hungry|thirsty|tired»hungry = com fome · thirsty = com sede.",
+  "Don't be ___. Smile!|sad|happy|kind»sad = triste."]},
+ {t:"Everyday things", tip:"glasses (óculos) e keys (chaves) costumam ser usados no plural.", q:[
+  "I need my ___ to open the door.|keys|glasses|wallet»keys = chaves.",
+  "I can't see well without my ___.|glasses|keys|umbrella»glasses = óculos.",
+  "It's raining! Take an ___.|umbrella|watch|bag»umbrella = guarda-chuva.",
+  "My money is in my ___.|wallet|watch|phone»wallet = carteira.",
+  "What time is it? Look at your ___.|watch|book|pen»watch = relógio de pulso.",
+  "Write your name with a ___.|pen|cup|key»pen = caneta.",
+  "I carry my books in my ___.|bag|wallet|watch»bag = bolsa / mochila.",
+  "Call me on my ___.|phone|laptop|camera»phone = celular.",
+  "I drink coffee from a ___.|cup|plate|fork»cup = xícara.",
+  "Take a photo with the ___.|camera|clock|ticket»camera = câmera."]},
+ {t:"Colours and adjectives for things", tip:"Adjetivos de cor e qualidade vêm antes do substantivo: a red car.", q:[
+  "Bananas are ___.|yellow|blue|purple»yellow = amarelo.",
+  "The sky is ___ today.|blue|green|brown»blue = azul.",
+  "Grass is ___.|green|red|grey»green = verde.",
+  "This car costs €90,000. It's very ___.|expensive|cheap|small»expensive = caro · cheap = barato.",
+  "My phone is not new. It's ___.|old|young|long»old = velho (coisas e pessoas).",
+  "This bag is very ___. I can't carry it.|heavy|light|short»heavy = pesado · light = leve.",
+  "Snow is ___.|white|black|orange»white = branco.",
+  "Be careful! The coffee is very ___.|hot|cold|easy»hot = quente.",
+  "A mouse is ___. An elephant is big.|small|tall|long»small = pequeno.",
+  "This exercise is ___. I can do it!|easy|difficult|heavy»easy = fácil · difficult = difícil."]},
+ {t:"Common verb phrases", tip:"Muitas expressões usam have, do e go: have breakfast · do homework · go to work.", q:[
+  "I ___ a shower every morning.|have|do|make»have a shower = tomar banho.",
+  "Can you ___ the piano?|play|do|make»play + instrumento = tocar.",
+  "I ___ TV in the evening.|watch|see|look»watch TV = assistir TV.",
+  "We ___ to work by bus.|go|do|have»go to work = ir ao trabalho.",
+  "I ___ my homework after school.|do|make|have»do homework = fazer a lição.",
+  "She ___ English and French.|speaks|says|tells»speak + idioma = falar.",
+  "They ___ dinner at 8 pm.|have|do|make»have dinner = jantar.",
+  "I ___ music on my phone.|listen to|hear to|watch»listen to music = ouvir música.",
+  "Do you ___ in a house or a flat?|live|stay|go»live = morar.",
+  "I ___ up at 7 o'clock.|get|go|make»get up = levantar-se."]},
+],
+A1:soon(["Common things","Common verbs and verb phrases","Family and relatives","Opposite adjectives","Daily routines","Days, months and seasons","Food and meals","Countries and nationalities","Shops and shopping","Parts of the body","Clothes","The house: rooms, parts, things","Places in a town","At the restaurant","Eating and drinking utensils","Movement verbs","Time words","Basic phrasal verbs"]),
+A2:soon(["Words with prepositions","Describing appearance","Describing personality","Shops and shopping","Clothes","Housework","Towns and cities","Common phrasal verbs","The weather","In a hotel","Hobbies and free time","Say, tell, speak, talk","Giving directions","Holidays","The countryside","Containers and quantities","Technology","Everyday problems and solutions"]),
+B1:soon(["More daily routines","Relationships","Education","Money","Work","Food and cooking","Hotels and accommodation","Transport","Houses","Free time activities","Sport","The body: parts and actions","News and media","Animals: bodies and sounds","Movies and TV shows","Phone talk","Age and life stages","Pollution"]),
+};
+
+/* Pacotes de conteúdo em data/*.js: cada um registra módulos pelo título exato. */
+/* Níveis sem lista prévia (B1+, B2, C1) recebem os módulos do pacote, na ordem em que vêm. */
+(window.CONTENT||[]).forEach(({seg,lvl,mods,fresh})=>{
+  const book=seg==="g"?GRAMMAR:VOCAB;
+  if(!book[lvl]||fresh){book[lvl]=(book[lvl]||[]).concat(mods);return;}
+  const arr=book[lvl];
+  mods.forEach(m=>{const i=arr.findIndex(x=>x.t===m.t);if(i>-1)arr[i]=m;else console.warn("Módulo não encontrado:",seg,lvl,m.t);});
+});
+for(const L of Object.keys(LVNAME)){GRAMMAR[L]=GRAMMAR[L]||[];VOCAB[L]=VOCAB[L]||[];}
+const SEGS={g:{name:"Gramática",icon:"📘",data:GRAMMAR},v:{name:"Vocabulário",icon:"🗂️",data:VOCAB}};
+const LEVELS=Object.keys(LVNAME);
+const ALL=[];
+for(const s in SEGS) for(const L of LEVELS) SEGS[s].data[L].forEach((m,i)=>{Object.assign(m,{id:`${s}-${L}-${i}`,seg:s,lvl:L,i});ALL.push(m);});
+const BYID=Object.fromEntries(ALL.map(m=>[m.id,m]));
+const playable=m=>!!(m.q&&m.q.length);
+const modsOf=(s,L)=>SEGS[s].data[L];
+const ROUND=7; // perguntas por rodada de módulo (sorteadas do banco)
+
+/* =========================================================
+   ESTADO
+   ========================================================= */
+const KEY="gq-v2";
+let saved={}; try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const S=Object.assign({xp:0,streak:0,last:"",stars:{},srs:{},mastered:0,tab:{g:"A0",v:"A0"},lastSeg:"g",
+  rec:{mode:"lives",segs:["g","v"],lvls:LEVELS.slice()},best:{lives:0,inf:0}},saved);
+if(!S.lv7){S.rec.lvls=[...new Set([...S.rec.lvls,"B1+","B2","C1"])];S.lv7=1;} // quem já usava ganha os níveis novos no Recorde
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; // data local
+/* ---------- REVISÃO ESPAÇADA ----------
+   Cada erro entra na caixa 0 (revisar hoje). Cada acerto numa revisão vencida sobe uma caixa:
+   0 → 1 dia → 3 dias → 7 dias → dominada (sai da fila). Errou de novo: volta para a caixa 0. */
+const GAPS=[0,1,3,7], BOXLBL=["hoje","1 dia","3 dias","7 dias"];
+const today=()=>iso(new Date());
+const inDays=n=>iso(new Date(Date.now()+n*864e5));
+S.srs=S.srs||{}; S.mastered=S.mastered||0;
+if(Array.isArray(S.wrong)&&S.wrong.length){S.wrong.forEach(id=>{S.srs[id]=S.srs[id]||{b:0,due:today()}});} // migra a lista antiga
+delete S.wrong;
+const isDue=id=>S.srs[id]&&S.srs[id].due<=today();
+const dueIds=()=>Object.keys(S.srs).filter(isDue).sort((a,b)=>S.srs[a].due.localeCompare(S.srs[b].due)||S.srs[a].b-S.srs[b].b);
+function srsMiss(id){S.srs[id]={b:0,due:today()};}
+function srsHit(id){ // devolve o que aconteceu, para o resumo
+  const e=S.srs[id]; if(!e||!isDue(id))return null;
+  if(e.b>=GAPS.length-1){delete S.srs[id];S.mastered++;return "m";}
+  e.b++; e.due=inDays(GAPS[e.b]); return e.b;
+}
+function dayLabel(d){const n=Math.round((new Date(d+"T00:00")-new Date(today()+"T00:00"))/864e5);return n<=0?"hoje":n===1?"amanhã":`em ${n} dias`;}
+function touchStreak(){const t=iso(new Date());if(S.last===t)return;S.streak=S.last===iso(new Date(Date.now()-864e5))?S.streak+1:1;S.last=t;}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const starStr=n=>"★".repeat(n)+"<i>"+"★".repeat(3-n)+"</i>";
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// próximo módulo recomendado: a partir do nível do nivelamento, o primeiro ainda sem 2 estrelas
+const nextMod=s=>{
+  const base=Math.max(0,LEVELS.indexOf(S.placed||"A0"));
+  const c=ALL.filter(m=>m.seg===s&&playable(m)&&LEVELS.indexOf(m.lvl)>=base);
+  return c.find(m=>!(S.stars[m.id]>=2))||c[0]||ALL.find(m=>m.seg===s&&playable(m));
+};
+
+let current="home";
+function show(id,tab){
+  current=id;
+  document.querySelectorAll(".screen").forEach(x=>x.classList.toggle("on",x.id===id));
+  const tabs=["home","seg","rec"].includes(id);
+  $("tabbar").hidden=!tabs; document.body.classList.toggle("tabs-on",tabs);
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.go===tab));
+  window.scrollTo(0,0);
+}
+function go(where){
+  if(where==="home"){renderHome();show("home","home");}
+  else if(where==="rec"){renderRec();show("rec","rec");}
+  else {renderSeg(where);show("seg",where);}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go);});
+
+/* =========================================================
+   HUB
+   ========================================================= */
+function segProgress(s){const m=ALL.filter(x=>x.seg===s);return{done:m.filter(x=>S.stars[x.id]>=1).length,total:m.length};}
+function renderHome(){
+  $("xp").textContent=S.xp; $("streak").textContent=S.streak;
+  const s=S.lastSeg, n=nextMod(s), started=Object.keys(S.stars).length>0;
+  $("cta").className="hero"+(s==="v"?" v":"");
+  $("ctaLbl").textContent=`${started?"Continuar":S.placed?"Seu nível":"Comece aqui"} · ${SEGS[s].name} ${n.lvl}`;
+  $("placeLink").textContent=S.placed?`🎯 Seu nível: ${S.placed} · refazer o teste`:"🎯 Descobrir meu nível";
+  $("ctaTitle").textContent=n.t; $("cta").onclick=()=>start(n);
+  for(const k of ["g","v"]){const p=segProgress(k);$("hub"+k.toUpperCase()).textContent=`${p.done} de ${p.total} módulos`;$("hub"+k.toUpperCase()+"b").style.width=(p.done/p.total*100)+"%";}
+  $("hubR").innerHTML=S.best.lives?`Recorde<br>${S.best.lives}`:"Jogar ▸";
+  renderReviewCard();
+}
+function renderReviewCard(){
+  const ids=Object.keys(S.srs),due=dueIds().length;
+  $("reviewBtn").hidden=!ids.length&&!S.mastered;
+  const boxes=GAPS.map((_,b)=>ids.filter(id=>S.srs[id].b===b).length);
+  const nextDue=ids.map(id=>S.srs[id].due).sort()[0];
+  $("reviewBtn").classList.toggle("done",!due);
+  $("rvIc").textContent=due?"🔁":"✅";
+  $("reviewN").textContent=due||"✓";
+  $("rvTitle").textContent=due?"Revisão de hoje":"Revisão em dia";
+  $("rvSub").textContent=due?`${due} ${due===1?"questão vence":"questões vencem"} hoje · leva ~${Math.max(1,Math.round(Math.min(due,10)*12/60))} min`:
+    nextDue?`Próxima: ${dayLabel(nextDue)} · ${ids.filter(id=>S.srs[id].due===nextDue).length} questões`:"Nenhum erro na fila. 🎯";
+  $("rvBoxes").innerHTML=boxes.map((n,b)=>`<span title="Caixa ${b+1}">${BOXLBL[b]} <b>${n}</b></span>`).join("")+`<span class="m">dominadas <b>${S.mastered}</b></span>`;
+}
+$("reviewBtn").onclick=()=>dueIds().length?startReview():null;
+
+/* =========================================================
+   SEGMENTO
+   ========================================================= */
+let SEG="g";
+function renderSeg(s){
+  SEG=s; S.lastSeg=s; save();
+  $("seg").className="screen on seg-"+s;
+  $("segTitle").textContent=SEGS[s].icon+" "+SEGS[s].name;
+  const L=S.tab[s];
+  $("tabs").innerHTML=LEVELS.map(l=>`<button class="${l===L?"on":""}" data-l="${l}">${l}</button>`).join("");
+  const mods=modsOf(s,L), done=mods.filter(m=>S.stars[m.id]>=1).length, n=nextMod(s);
+  $("lvlDone").textContent=`${LVNAME[L]} · ${done}/${mods.length}`;
+  $("lvlBar").style.width=(done/mods.length*100)+"%";
+  $("list").innerHTML=mods.map(m=>{
+    const st=S.stars[m.id]||0,p=playable(m);
+    return `<button class="mod ${st?"done":""} ${m===n?"next":""} ${p?"":"soon"}" data-id="${m.id}"><span class="n">${st?"✓":m.i+1}</span><span class="t">${m.t}</span>${p?`<span class="s">${starStr(st)}</span>`:`<span class="soon-tag">em breve</span>`}</button>`;
+  }).join("");
+}
+$("tabs").onclick=e=>{const l=e.target.dataset.l;if(l){S.tab[SEG]=l;save();renderSeg(SEG);}};
+$("list").onclick=e=>{const b=e.target.closest(".mod");if(!b)return;const m=BYID[b.dataset.id];if(playable(m))start(m);};
+
+/* =========================================================
+   QUIZ (módulo, revisão e recorde)
+   ========================================================= */
+let R=null;
+function mkQ(m,idx){const [main,tip]=m.q[idx].split("»");const [s,...o]=main.split("|");return{id:m.id+"#"+idx,mod:m,s,ans:o[0],opts:shuffle(o),tip:tip||m.tip};}
+const fromId=id=>{const [mid,i]=id.split("#");return BYID[mid]&&BYID[mid].q?mkQ(BYID[mid],+i):null;};
+function newRound(kind,qs,extra){R=Object.assign({kind,qs,i:0,ok:0,xp:0,combo:0,best:0,log:[]},extra);show("quiz");renderQ();}
+function start(m){
+  // prioriza perguntas que você já errou neste módulo, completa com sorteio
+  const idx=m.q.map((_,i)=>i), wrongHere=idx.filter(i=>S.srs[m.id+"#"+i]);
+  const pick=[...shuffle(wrongHere),...shuffle(idx.filter(i=>!wrongHere.includes(i)))].slice(0,ROUND);
+  S.lastSeg=m.seg; newRound("mod",shuffle(pick).map(i=>mkQ(m,i)),{mod:m});
+}
+function startReview(){ // até 10 vencidas, as mais atrasadas primeiro
+  const ids=dueIds().filter(id=>fromId(id));
+  ids.filter(id=>!fromId(id)).forEach(id=>delete S.srs[id]);
+  if(!ids.length)return go("home");
+  newRound("review",shuffle(ids.slice(0,10)).map(fromId),{moves:{up:0,m:0,down:0}});
+}
+function recPool(){return ALL.filter(m=>playable(m)&&S.rec.segs.includes(m.seg)&&S.rec.lvls.includes(m.lvl)).flatMap(m=>m.q.map((_,i)=>m.id+"#"+i));}
+function startRec(){const pool=recPool();if(!pool.length)return;newRound("rec",shuffle(pool).map(fromId),{pool,mode:S.rec.mode,lives:3});}
+
+function renderQ(){
+  if(R.kind==="rec"&&R.i>=R.qs.length){ // banco acabou: embaralha de novo, sem repetir a última
+    const last=R.qs[R.qs.length-1].id;let more=shuffle(R.pool);if(more[0]===last)more.push(more.shift());R.qs.push(...more.map(fromId));
+  }
+  const q=R.qs[R.i], rec=R.kind==="rec";
+  $("qbarWrap").hidden=rec; $("hud").hidden=!rec;
+  if(rec) renderHud(); else $("qbar").style.width=(R.kind==="place"?placeProgress():R.i/R.qs.length*100)+"%";
+  const mods=modsOf(q.mod.seg,q.mod.lvl);
+  $("qmod").className="qmod "+q.mod.seg;
+  if(R.kind==="place"){ // no nivelamento não mostra o módulo (seria uma pista)
+    $("qmod").className="qmod p";
+    $("qmod").innerHTML=`<span class="lv">${q.mod.lvl}<small>${LVNAME[q.mod.lvl]}</small></span><span class="mt"><small>Teste de nivelamento · ${SEGS[q.mod.seg].name}</small><b>Pergunta ${R.i+1} · etapa ${q.mod.lvl}</b></span>`;
+  }else{
+    const pre=R.kind==="review"?"Revisão · ":rec?"Recorde · ":"";
+    $("qmod").innerHTML=`<span class="lv">${q.mod.lvl}<small>${LVNAME[q.mod.lvl]}</small></span><span class="mt"><small>${pre}${SEGS[q.mod.seg].name} · Módulo ${q.mod.i+1} de ${mods.length}</small><b>${esc(q.mod.t)}</b></span>`;
+  }
+  $("qtext").innerHTML=esc(q.s).replace("___",'<span class="gap" id="gap">&nbsp;</span>');
+  $("opts").className="opts";
+  $("opts").innerHTML=q.opts.map((o,k)=>`<button class="opt" data-o="${esc(o)}"><kbd>${k+1}</kbd>${esc(o)}</button>`).join("");
+  $("combo").textContent=R.combo>=2?"🔥×"+R.combo:"";
+  R.answered=false;
+}
+function renderHud(){
+  $("hud").innerHTML=`<span class="sc">🏆 ${R.ok}</span>`+(R.mode==="lives"?`<span class="lv">${"❤️".repeat(R.lives)}${"🤍".repeat(3-R.lives)}</span>`:"")+
+    (R.mode==="inf"?`<button class="stop" id="stopBtn">Encerrar</button>`:"");
+  const sb=$("stopBtn"); if(sb) sb.onclick=()=>finishRec();
+}
+$("opts").onclick=e=>{const b=e.target.closest(".opt");if(b)answer(b);};
+function answer(btn){
+  if(R.answered)return; R.answered=true;
+  const q=R.qs[R.i],pick=btn.dataset.o,ok=pick===q.ans;
+  $("opts").classList.add("locked");
+  document.querySelectorAll(".opt").forEach(b=>b.classList.add(b.dataset.o===q.ans?"ok":b===btn?"bad":"dim"));
+  const gap=$("gap");gap.textContent=q.ans;gap.classList.add(ok?"ok":"bad");
+  R.log.push({q,pick,ok});
+  if(R.kind==="place"){ // sem XP, sem lista de erros, sem dica: só mostra e segue
+    if(ok)R.ok++; else btn.classList.add("shake");
+    setTimeout(next,ok?650:1300); return;
+  }
+  if(ok){
+    R.ok++;R.combo++;R.best=Math.max(R.best,R.combo);
+    const gain=10+Math.min(R.combo-1,5)*2;R.xp+=gain;
+    const mv=srsHit(q.id); // vale em qualquer modo, desde que a questão esteja vencida
+    if(mv&&R.moves){if(mv==="m")R.moves.m++;else R.moves.up++;}
+    floatXP("+"+gain+(mv==="m"?" · 🏅 dominada":mv?" · 📅 volta "+dayLabel(S.srs[q.id].due):""));
+    if(R.kind==="rec")renderHud();
+    setTimeout(next,750);
+  }else{
+    R.combo=0;if(R.moves&&S.srs[q.id]&&S.srs[q.id].b>0)R.moves.down++;srsMiss(q.id);
+    if(R.kind==="rec"&&R.mode==="lives"){R.lives--;renderHud();}
+    btn.classList.add("shake");
+    $("fbTitle").textContent=R.kind==="rec"&&R.mode==="lives"&&R.lives===0?"Fim de jogo!":"Quase!";
+    $("fbText").innerHTML=`Resposta: <span class="ans">${esc(q.ans)}</span><br>${esc(q.tip||"")}<br><small style="opacity:.75">🔁 Entrou na sua revisão de hoje.</small>`;
+    $("fbBtn").textContent=R.kind==="rec"&&R.mode==="lives"&&R.lives===0?"Ver resultado":"Continuar";
+    $("fb").classList.add("on");
+    document.body.style.setProperty("--fbh",($("fb").firstElementChild.offsetHeight-8)+"px");
+    document.body.classList.add("fbon");
+  }
+  $("combo").textContent=R.combo>=2?"🔥×"+R.combo:"";
+  save();
+}
+function floatXP(t){const d=document.createElement("div");d.className="xpfloat";d.textContent=t;const long=t.length>6;if(long){d.style.fontSize="19px";d.style.whiteSpace="nowrap";d.style.animationDuration="1.1s";}document.body.appendChild(d);setTimeout(()=>d.remove(),long?1100:700);}
+function hideFb(){$("fb").classList.remove("on");document.body.classList.remove("fbon");}
+function next(){
+  if(!R||current!=="quiz")return;
+  hideFb();
+  if(R.kind==="rec"&&R.mode==="lives"&&R.lives<=0)return finishRec();
+  if(R.kind==="place")return placeNext();
+  R.i++;
+  if(R.kind!=="rec"&&R.i>=R.qs.length)return finish();
+  renderQ();
+}
+$("fbBtn").onclick=next;
+$("quit").onclick=()=>{hideFb();if(!R)return go("home");if(R.kind==="place"){R=null;return openPlace();}if(R.kind==="rec")return R.log.length?finishRec():go("rec");const back=R.kind==="mod"?R.mod.seg:"home";R=null;go(back);};
+
+/* resultado de módulo */
+function finish(){
+  const acc=Math.round(R.ok/R.qs.length*100),st=acc===100?3:acc>=80?2:acc>=60?1:0;
+  touchStreak();S.xp+=R.xp;
+  if(R.mod)S.stars[R.mod.id]=Math.max(S.stars[R.mod.id]||0,st);
+  save();
+  const rv=R.kind==="review";
+  $("rStars").innerHTML=rv?"🔁":starStr(st);
+  $("rTitle").textContent=rv?"Revisão concluída":["Vamos tentar de novo?","Bom começo!","Muito bem!","Perfeito!"][st];
+  $("rAcc").textContent=acc+"%";$("rXp").textContent="+"+R.xp;$("rCombo").textContent=R.best;
+  const m=R.mod,seg=m?m.seg:S.lastSeg,n=nextMod(seg),retry=!rv&&st<2;
+  const more=dueIds().length;
+  $("rNote").hidden=!rv;
+  if(rv){
+    const mv=R.moves,ids=Object.keys(S.srs),nx=ids.map(id=>S.srs[id].due).filter(d=>d>today()).sort()[0];
+    $("rNote").innerHTML=[mv.up&&`📅 <b>${mv.up}</b> ${mv.up===1?"avançou":"avançaram"} e só ${mv.up===1?"volta":"voltam"} mais tarde`,
+      mv.m&&`🏅 <b>${mv.m}</b> ${mv.m===1?"dominada":"dominadas"}: ${mv.m===1?"saiu":"saíram"} da fila`,
+      (R.qs.length-R.ok)&&`🔁 <b>${R.qs.length-R.ok}</b> ${R.qs.length-R.ok===1?"volta":"voltam"} para revisar hoje`,
+      more?`Ainda ${more===1?"vence":"vencem"} hoje: <b>${more}</b>`:nx?`Próxima revisão: <b>${dayLabel(nx)}</b>`:""].filter(Boolean).join("<br>");
+  }
+  $("rNext").textContent=retry?"Tentar de novo ▸":rv?(more?`Revisar mais (${more}) ▸`:"Voltar ao início"):"Próximo: "+n.t+" ▸";
+  $("rRetry").textContent=retry?"Pular para o próximo":rv?"Início":"Repetir";
+  $("rNext").onclick=()=>retry?start(m):rv?(more?startReview():go("home")):start(n);
+  $("rRetry").onclick=()=>retry?start(n):rv?go("home"):start(m);
+  show("result");
+}
+
+/* =========================================================
+   MODO RECORDE
+   ========================================================= */
+function renderRec(){
+  const r=S.rec;
+  document.querySelectorAll("#recModes .mode").forEach(b=>b.classList.toggle("on",b.dataset.m===r.mode));
+  $("bestLives").textContent=S.best.lives?"Recorde: "+S.best.lives+" acertos":"";
+  $("bestInf").textContent=S.best.inf?"Maior sequência: "+S.best.inf:"";
+  $("recSegs").innerHTML=Object.entries(SEGS).map(([k,s])=>`<button class="chip ${r.segs.includes(k)?"on":""}" data-s="${k}">${s.icon} ${s.name}</button>`).join("");
+  $("recLvls").innerHTML=LEVELS.map(L=>{
+    const has=ALL.some(m=>m.lvl===L&&playable(m)&&r.segs.includes(m.seg));
+    return `<button class="chip ${has&&r.lvls.includes(L)?"on":""}" data-l="${L}" ${has?"":"disabled"}>${L}${has?"":" <small>em breve</small>"}</button>`;
+  }).join("");
+  const n=recPool().length;
+  $("recPool").textContent=n?`${n} perguntas no sorteio`:"Escolha pelo menos um conteúdo e um nível";
+  $("recGo").disabled=!n;
+}
+$("recModes").onclick=e=>{const b=e.target.closest(".mode");if(b){S.rec.mode=b.dataset.m;save();renderRec();}};
+const toggle=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
+$("recSegs").onclick=e=>{const b=e.target.closest(".chip");if(b){S.rec.segs=toggle(S.rec.segs,b.dataset.s);save();renderRec();}};
+$("recLvls").onclick=e=>{const b=e.target.closest(".chip");if(b&&!b.disabled){S.rec.lvls=toggle(S.rec.lvls,b.dataset.l);save();renderRec();}};
+$("recGo").onclick=startRec;
+
+function finishRec(){
+  hideFb();
+  const mode=R.mode,bad=R.log.filter(x=>!x.ok),good=R.log.filter(x=>x.ok);
+  const score=mode==="lives"?R.ok:R.best, isNew=score>0&&score>(S.best[mode]||0);
+  if(isNew)S.best[mode]=score;
+  if(R.log.length){touchStreak();S.xp+=R.xp;} save();
+  $("reScore").textContent=mode==="lives"?R.ok:R.ok;
+  $("reTag").innerHTML=isNew?`<span class="tag">🎉 Novo recorde!</span>`:"";
+  $("reSub").textContent=mode==="lives"?`acertos · seu recorde: ${S.best.lives}`:`acertos · sua melhor sequência: ${S.best.inf} seguidos`;
+  $("reOk").textContent=good.length;$("reBad").textContent=bad.length;$("reCombo").textContent=R.best;
+  // erros agrupados por questão, com dica e atalho para o módulo
+  $("reBadN").textContent=bad.length?bad.length+" questões":"";
+  $("reWrong").innerHTML=bad.length?bad.map(x=>`<div class="item bad">
+      <div class="s">${esc(x.q.s).replace("___","<u>"+esc(x.q.ans)+"</u>")}</div>
+      <div class="yours">Você marcou: <s>${esc(x.pick)}</s></div>
+      <div class="tip">💡 ${esc(x.q.tip||"")}</div>
+      <div class="meta"><span>${x.q.mod.lvl} · ${SEGS[x.q.mod.seg].name} · ${esc(x.q.mod.t)}</span><button class="study" data-mod="${x.q.mod.id}">Estudar módulo ▸</button></div>
+    </div>`).join(""):`<p class="empty">Nenhum erro. Mandou bem! 🎯</p>`;
+  $("reOkN").textContent=good.length+" questões";
+  $("reRight").innerHTML=good.map(x=>`<div class="item ok"><div class="s">${esc(x.q.s).replace("___","<u>"+esc(x.q.ans)+"</u>")}</div><div class="meta"><span>${x.q.mod.lvl} · ${esc(x.q.mod.t)}</span></div></div>`).join("")||`<p class="empty">—</p>`;
+  R=null; show("recEnd");
+}
+$("reWrong").onclick=e=>{const b=e.target.closest(".study");if(b)start(BYID[b.dataset.mod]);};
+$("reAgain").onclick=startRec;
+$("reHome").onclick=()=>go("home");
+
+/* =========================================================
+   TESTE DE NIVELAMENTO (adaptativo)
+   Sobe de A0 a C1. Em cada etapa: até 3 perguntas (2 de gramática, 1 de vocabulário).
+   2 acertos = passa para a próxima etapa · 2 erros = para ali. Esse é o nível recomendado.
+   ========================================================= */
+const steps=(passed,here)=>LEVELS.map((L,k)=>`<span class="${k===here?"here":k<passed?"ok":""}">${L}</span>`).join("");
+function openPlace(){$("plSteps").innerHTML=steps(0,-1);show("place");}
+function placeStage(k){
+  const L=LEVELS[k],pickFrom=s=>shuffle(modsOf(s,L).filter(playable));
+  const g=pickFrom("g"),v=pickFrom("v");
+  const ms=[g[0],v[0]||g[2],g[1]].filter(Boolean);
+  return ms.map(m=>mkQ(m,Math.random()*m.q.length|0));
+}
+function startPlace(){newRound("place",placeStage(0),{lv:0,from:0});}
+const placeProgress=()=>Math.min(100,(R.lv+(R.log.length-R.from)/3)/LEVELS.length*100);
+function placeNext(){
+  const st=R.log.slice(R.from),ok=st.filter(x=>x.ok).length,bad=st.length-ok;
+  if(ok>=2&&R.lv<LEVELS.length-1){ // passou: próxima etapa
+    R.lv++;R.from=R.log.length;R.i=R.qs.length;R.qs.push(...placeStage(R.lv));return renderQ(); // pula a sobra da etapa anterior
+  }
+  if(ok<2&&bad<2&&R.i+1<R.qs.length){R.i++;return renderQ();} // etapa ainda em aberto
+  const passedAll=ok>=2; // C1 concluído
+  finishPlace(passedAll?LEVELS.length-1:R.lv,passedAll?LEVELS.length:R.lv);
+}
+function finishPlace(k,passed){
+  const L=LEVELS[k],total=R.log.length,hits=R.log.filter(x=>x.ok).length;
+  Object.assign(S,{placed:L,placeDone:1,lastSeg:"g"});S.tab.g=S.tab.v=L;save();R=null;
+  $("peLv").innerHTML=`${L}<small>${LVNAME[L]}</small>`;
+  $("peSteps").innerHTML=steps(passed,k);
+  $("peTxt").textContent=(k===0?"Vamos construir a base desde o começo.":
+    passed>=LEVELS.length?`Você passou por todas as etapas. Siga no ${L} para lapidar o avançado.`:
+    `Você foi bem até o ${LEVELS[k-1]}. O ${L} é onde você mais vai aprender agora.`)+` (${hits} de ${total} acertos)`;
+  const n=nextMod("g");
+  $("peGo").textContent=`Começar: ${n.t} ▸`;$("peGo").onclick=()=>start(n);
+  show("placeEnd");
+}
+$("plGo").onclick=startPlace;
+$("plSkip").onclick=()=>{Object.assign(S,{placed:"A0",placeDone:1});S.tab.g=S.tab.v="A0";save();go("home");};
+$("peHome").onclick=()=>go("home");
+$("placeLink").onclick=openPlace;
+
+/* teclado (útil no desktop) */
+document.addEventListener("keydown",e=>{
+  if(current==="quiz"){
+    if(/^[1-3]$/.test(e.key)){const b=document.querySelectorAll(".opt")[+e.key-1];if(b)answer(b);}
+    else if(e.key==="Enter"&&$("fb").classList.contains("on"))next();
+    else if(e.key==="Escape")$("quit").click();
+  }else if(e.key==="Enter"){
+    if(current==="home")$("cta").click();
+    else if(current==="result")$("rNext").click();
+    else if(current==="rec")$("recGo").click();
+    else if(current==="recEnd")$("reAgain").click();
+    else if(current==="place")$("plGo").click();
+    else if(current==="placeEnd")$("peGo").click();
+  }
+});
+// primeiro acesso → teste de nivelamento; quem já estudava vai direto ao início
+if(!S.placeDone&&!S.xp&&!Object.keys(S.stars).length)openPlace(); else go("home");
+// modo offline (só quando hospedado num site próprio; dentro do claude.ai é ignorado)
+try{if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&window.top===window)navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}
+</script>
+</body>
+</html>
